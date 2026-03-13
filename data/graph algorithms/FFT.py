@@ -69,7 +69,7 @@ plt.ylabel("Amplitude")
 plt.title("FFT Spectrum - W11")
 plt.grid(True)
 
-plt.savefig("fft_W11F.png", dpi=300)
+plt.savefig("fft_W11.png", dpi=300)
 plt.show()
 
 plt.figure(figsize=(8,5))
@@ -80,5 +80,5 @@ plt.ylabel("Amplitude")
 plt.title("FFT Spectrum - W7")
 plt.grid(True)
 
-plt.savefig("fft_W7F.png", dpi=300)
+plt.savefig("fft_W7.png", dpi=300)
 plt.show()
