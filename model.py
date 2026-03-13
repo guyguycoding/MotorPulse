@@ -10,7 +10,7 @@ import joblib
 
 import time
 
-DATA_PATH = "data"
+DATA_PATH = "dataset"
 LABELS = ["W0", "W7", "W11"]
 
 WINDOW_SIZE = 200
