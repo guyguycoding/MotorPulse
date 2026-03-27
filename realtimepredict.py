@@ -1,34 +1,3 @@
-"""
-realtime_predict.py  —  Live imbalance detection via phyphox REST API
-======================================================================
-
-SETUP
------
-1. Open phyphox on your phone → open the "Acceleration (without g)" experiment
-2. Tap the menu → "Allow remote access"
-3. Note the IP address shown, e.g.  http://10.0.0.24  (iOS omits the port)
-4. Make sure your PC and phone are on the same Wi-Fi network
-5. Train your model first (run ml_imbalance_classifier.py) so that
-   rf_imbalance_model.joblib and rf_imbalance_feature_cols.joblib exist
-
-USAGE
------
-    python realtime_predict.py --host 10.0.0.24 --port 80     # iOS
-    python realtime_predict.py --host 192.168.1.5             # Android (default 8080)
-
-INSTALL DEPS (if needed)
-------------------------
-    pip install requests scipy numpy scikit-learn joblib matplotlib
-
-FEATURES
---------
-* Live scrolling magnitude plot with colour-coded prediction background
-* Per-class probability bar chart updated every window
-* Imbalance alert: audible beep + bright red banner after N consecutive
-  imbalanced (non-W0) smoothed predictions
-* Majority-vote smoother over recent windows to reduce flicker
-"""
-
 import time
 import argparse
 import threading
@@ -45,7 +14,6 @@ import matplotlib.animation
 from matplotlib.patches import FancyBboxPatch
 from scipy.fft import rfft, rfftfreq
 
-#  Must match your training config exactly 
 WINDOW_SIZE              = 200
 FS                       = 100.0
 EXPECTED_ROT_FREQ_HZ     = 11.5
@@ -53,7 +21,7 @@ ROT_FREQ_BAND_HALF_WIDTH = 1.0
 MODEL_FILE               = "rf_imbalance_model.joblib"
 FEATURE_COLS_FILE        = "rf_imbalance_feature_cols.joblib"
 
-#  phyphox buffer names (confirmed from /config on iOS) 
+#  phyphox buffer names
 BUF_TIME = "acc_time"
 BUF_X    = "accX"
 BUF_Y    = "accY"
@@ -73,7 +41,7 @@ ALERT_COOLDOWN_S        = 5.0            # seconds before alert can fire again
 PLOT_HISTORY_SAMPLES    = 500            # how many magnitude samples to show
 PLOT_REFRESH_INTERVAL   = 200            # matplotlib animation interval (ms)
 
-# Colour per label — used for background shading and bar chart
+# Colour per label
 LABEL_COLORS = {
     "W0":  "#2ecc71",   # green  — balanced
     "W7":  "#e67e22",   # orange — mild imbalance
@@ -84,7 +52,7 @@ NORMAL_COLOR = "#2ecc71"
 # 
 
 
-#  Feature extraction (mirrors ml_imbalance_classifier.py exactly) 
+#  Feature extraction
 
 def extract_time_features(signal: np.ndarray) -> dict:
     return {
@@ -215,7 +183,7 @@ class PhyphoxStreamer:
 #  Alert logic 
 
 def _beep_sounddevice(freq=880, duration=0.3, volume=0.8, repeats=3):
-    """Play a pure sine-wave tone using sounddevice (most reliable method)."""
+    """Play a pure sine-wave tone using sounddevice."""
     import sounddevice as sd
     sr = 44100
     t  = np.linspace(0, duration, int(sr * duration), endpoint=False)
@@ -238,8 +206,6 @@ def play_alert_sound():
     Play an audible alert tone.
     Tries sounddevice first (cross-platform, most reliable),
     falls back to winsound on Windows, then prints a terminal warning.
-
-    Install sounddevice with:  pip install sounddevice
     """
     try:
         _beep_sounddevice()
