@@ -1,0 +1,69 @@
+WSSEF Vibration Imbalance Classifier Results
+==================================================
+Labels: ['W0', 'W7', 'W11']
+Window size: 200
+Step size: 200
+Sampling rate (FS): 100.0
+Expected rotational frequency target: 11.5 Hz
+
+Train/Test split was done at the RUN level, not the window level.
+This prevents data leakage because all windows from one recording stay together.
+
+Number of train runs: 12
+Number of test runs: 6
+Train windows: 60
+Test windows: 30
+Total windows: 90
+
+Accuracy: 1.000
+Random-guess baseline: 0.333
+
+Feature columns used:
+  - rms
+  - std
+  - peak_to_peak
+  - mean_abs
+  - max_abs
+  - dominant_freq
+  - dominant_amp
+  - rot_band_peak_freq
+  - rot_band_peak_amp
+  - spectral_energy
+
+Confusion Matrix (rows=true, cols=pred):
+Labels order: ['W0', 'W7', 'W11']
+[[10  0  0]
+ [ 0 10  0]
+ [ 0  0 10]]
+
+Classification Report:
+              precision    recall  f1-score   support
+
+          W0      1.000     1.000     1.000        10
+         W11      1.000     1.000     1.000        10
+          W7      1.000     1.000     1.000        10
+
+    accuracy                          1.000        30
+   macro avg      1.000     1.000     1.000        30
+weighted avg      1.000     1.000     1.000        30
+
+
+Held-out test runs:
+  W11: dataset\W11\W11_run06_24V.csv
+  W7: dataset\W7\W7_run03_24V.csv
+  W0: dataset\W0\W0_run05_24V.csv
+  W7: dataset\W7\W7_run06_24V.csv
+  W0: dataset\W0\W0_run04_24V.csv
+  W11: dataset\W11\W11_run05_24V.csv
+
+Top Feature Importances:
+  dominant_amp: 0.2239
+  rot_band_peak_amp: 0.2199
+  spectral_energy: 0.1556
+  std: 0.1452
+  peak_to_peak: 0.1014
+  rms: 0.0725
+  max_abs: 0.0574
+  mean_abs: 0.0219
+  dominant_freq: 0.0023
+  rot_band_peak_freq: 0.0000
