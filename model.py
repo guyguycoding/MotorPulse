@@ -348,6 +348,46 @@ def train_and_evaluate():
     # Sixth step: evaluate on the held out test set
     y_pred = model.predict(X_test)
     acc = accuracy_score(y_test, y_pred)
+    print("\nTEST RUNS (held out):")
+    for f, lab in test_runs:
+        print(f"  {lab}: {f}")
+
+    # Build window dataset from runs
+    X_train, y_train = [], []
+    for f, lab in train_runs:
+        Xw = load_windows_from_file(f)
+        X_train.extend(Xw)
+        y_train.extend([lab] * len(Xw))
+
+    X_test, y_test = [], []
+    for f, lab in test_runs:
+        Xw = load_windows_from_file(f)
+        X_test.extend(Xw)
+        y_test.extend([lab] * len(Xw))
+
+    X_train = np.array(X_train)
+    X_test  = np.array(X_test)
+    y_train = np.array(y_train)
+    y_test  = np.array(y_test)
+
+    print(f"\nTotal samples (windows): {len(X_train) + len(X_test)}")
+    print(f"Train windows: {len(X_train)} | Test windows: {len(X_test)}")
+
+    # Model
+    model = RandomForestClassifier(
+        n_estimators=300,
+        random_state=RANDOM_SEED
+    )
+    model.fit(X_train, y_train)
+
+    joblib.dump(model, "model.joblib")
+    print("Saved trained model to model.joblib")
+
+    # Evaluate
+    y_pred = model.predict(X_test)
+    acc = accuracy_score(y_test, y_pred)
+
+    # Baseline the random guess accuracy (for ref)
     baseline = 1.0 / len(LABELS)
 
     report = classification_report(y_test, y_pred, digits=3)
