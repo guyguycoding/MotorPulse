@@ -1,33 +1,3 @@
-"""
-vector_rdp_realtime.py
-───────────────────────────────────────────────────────────────────────────────
-Real-time motor imbalance diagnostic using PhyPhox HTTP API.
-
-Same physics as vector_rdp_diagnostic.py — Hann-windowed FFT, vector 1×
-energy, S = log10(Rv), p1 concentration, DR directional redistribution,
-persistence P, and the same 3-evidence diagnosis logic.
-
-Requirements:
-    pip install rich requests numpy scipy
-
-Usage:
-    1. Open PhyPhox on your phone.
-    2. Start the "Acceleration (without g)" experiment and press play.
-    3. Tap the three-dot menu → Allow Remote Access.
-       Note the IP address shown (e.g. 192.168.1.42).
-    4. Run:
-           python vector_rdp_realtime.py --ip 192.168.1.42
-
-    The script first collects a healthy baseline (W0), then switches to
-    live monitoring automatically.
-
-Optional flags:
-    --port      PhyPhox remote port (default 8080)
-    --baseline-windows  Number of windows for baseline (default 20)
-    --window-samples    Samples per analysis window (default 256)
-    --poll-hz   How many times per second to poll PhyPhox (default 8)
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -53,7 +23,7 @@ from rich.text import Text
 from rich import box
 
 
-# ─── Config ───────────────────────────────────────────────────────────────────
+# Config
 
 @dataclass
 class Config:
@@ -75,7 +45,7 @@ class Config:
 CFG = Config()
 
 
-# ─── Data classes ─────────────────────────────────────────────────────────────
+# Data classes
 
 @dataclass
 class Baseline:
@@ -104,7 +74,7 @@ class WindowMetrics:
 
 @dataclass
 class AppState:
-    phase: str = "connect"          # connect | baseline | monitor
+    phase: str = "connect"          # connect, baseline, monitor
     connected: bool = False
     fs: float = 100.0
 
@@ -128,10 +98,10 @@ class AppState:
     # latest computed values for display
     live: Optional[WindowMetrics] = None
     diagnosis: str = "—"
-    diag_level: str = "dim"         # dim | green | yellow | red
+    diag_level: str = "dim"         # dim, green, yellow, red
 
 
-# ─── DSP ──────────────────────────────────────────────────────────────────────
+# DSP
 
 def fft_power(signal: np.ndarray, fs: float) -> Tuple[np.ndarray, np.ndarray]:
     n = len(signal)
@@ -258,7 +228,6 @@ def run_diagnosis(
     history: Deque[WindowMetrics],
     baseline: Baseline,
 ) -> Tuple[str, str]:
-    """Returns (diagnosis_text, level) where level in dim|green|yellow|red."""
     med_Rv = robust_median([w.Rv for w in recent])
     med_S  = robust_median([w.S  for w in recent])
     med_p1 = robust_median([w.p1 for w in recent])
@@ -296,7 +265,7 @@ def run_diagnosis(
     return ("\n".join(parts), "red" if strong else "yellow")
 
 
-# ─── PhyPhox HTTP ─────────────────────────────────────────────────────────────
+# PhyPhox HTTP
 
 BUF_TIME = "acc_time"
 BUF_X    = "accX"
@@ -322,10 +291,6 @@ def phy_control(cmd: str):
 
 
 def test_connection() -> bool:
-    """
-    Check connection, print experiment title and buffer names.
-    Warns if expected buffer names are missing (user may need to update BUF_* constants).
-    """
     try:
         cfg  = phy_get("/config")
         title   = cfg.get("title", "unknown experiment")
@@ -344,12 +309,6 @@ def test_connection() -> bool:
 
 
 def fetch_samples(state: AppState) -> bool:
-    """
-    Pull only NEW accelerometer samples using incremental time-threshold fetching.
-    Passes last_ts back to PhyPhox so each request returns only samples after
-    that timestamp — identical approach to the working reference script.
-    Returns True if new samples were appended.
-    """
     t = state.last_ts  # 0.0 on first call → fetches everything
 
     # Build URL with time-threshold filter on X, Y, Z (same pattern as reference)
@@ -394,7 +353,7 @@ def fetch_samples(state: AppState) -> bool:
     return True
 
 
-# ─── Rich UI ──────────────────────────────────────────────────────────────────
+# Rich UI
 
 def fmt(v, decimals: int = 3, fallback: str = "—") -> str:
     if v is None or not np.isfinite(v):
@@ -423,7 +382,7 @@ def make_layout(state: AppState) -> Layout:
     recent = hist[-CFG.recent_median_len:] if hist else []
     live = state.live
 
-    # ── Header panel ────────────────────────────────────────────────────────
+    # Header panel
     phase_colors = {"connect": "dim", "baseline": "cyan", "monitor": "green"}
     phase_names  = {"connect": "Connecting", "baseline": "Collecting baseline", "monitor": "Monitoring"}
     phase_col  = phase_colors.get(state.phase, "dim")
@@ -435,14 +394,14 @@ def make_layout(state: AppState) -> Layout:
     header_text.append(f"[ {phase_name} ]", style=f"bold {phase_col}")
     header = Panel(header_text, style="bold", padding=(0, 1))
 
-    # ── Status / log ────────────────────────────────────────────────────────
+    # Status / log
     log_text = Text()
     for line in state.log_lines:
         log_text.append(line + "\n", style="dim")
     log_text.append(state.status_msg, style="yellow")
     log_panel = Panel(log_text, title="Status", border_style="dim", padding=(0, 1))
 
-    # ── Baseline panel ───────────────────────────────────────────────────────
+    # Baseline panel
     if state.phase == "baseline":
         n = len(state.bl_windows)
         t = CFG.baseline_target
@@ -472,7 +431,7 @@ def make_layout(state: AppState) -> Layout:
             title="Baseline (W0)", border_style="dim", padding=(0, 1),
         )
 
-    # ── Live metrics panel ───────────────────────────────────────────────────
+    # Live metrics panel
     if live is not None:
         med_S  = robust_median([w.S  for w in recent])
         med_Rv = robust_median([w.Rv for w in recent])
@@ -523,7 +482,7 @@ def make_layout(state: AppState) -> Layout:
             title="Live metrics", border_style="dim", padding=(0, 1),
         )
 
-    # ── Sparkline trend panel ────────────────────────────────────────────────
+    #  Sparkline trend panel
     S_vals  = [w.S  for w in hist]
     p1_vals = [w.p1 for w in hist]
     spark_text = Text()
@@ -535,7 +494,7 @@ def make_layout(state: AppState) -> Layout:
     spark_text.append(f"  {fmt(robust_median(p1_vals[-10:]), 3)}", style="dim")
     trend_panel = Panel(spark_text, title=f"Trend  ({len(hist)} windows)", border_style="dim", padding=(0, 1))
 
-    # ── Diagnosis panel ──────────────────────────────────────────────────────
+    # Diagnosis panel
     level_styles = {"dim": "dim", "green": "bold green", "yellow": "bold yellow", "red": "bold red"}
     diag_panel = Panel(
         Text(state.diagnosis, style=level_styles.get(state.diag_level, "dim")),
@@ -544,7 +503,7 @@ def make_layout(state: AppState) -> Layout:
         padding=(0, 1),
     )
 
-    # ── Assemble layout ─────────────────────────────────────────────────────
+    # Assemble layout
     layout = Layout()
     layout.split_column(
         Layout(header,      name="header",    size=3),
@@ -566,7 +525,7 @@ def make_layout(state: AppState) -> Layout:
     return layout
 
 
-# ─── Main loop ────────────────────────────────────────────────────────────────
+# Main loop
 
 def log(state: AppState, msg: str):
     ts = time.strftime("%H:%M:%S")
@@ -656,7 +615,7 @@ def main():
     console = Console()
     state = AppState()
 
-    # ── Connection test ──────────────────────────────────────────────────────
+    # Connection test
     console.print(f"\n[bold]Vector RDP — Real-time Diagnostic[/bold]  ({CFG.ip}:{CFG.port})\n")
     console.print("Testing PhyPhox connection…", end=" ")
     if not test_connection():
@@ -671,7 +630,7 @@ def main():
         sys.exit(1)
     console.print("[green]OK[/green]")
 
-    # Clear old data and (re)start measurement — same as working reference script
+    # Clear old data and (re)start measurement - same as working reference script
     console.print("Clearing PhyPhox buffers…", end=" ")
     phy_control("clear")
     console.print("[green]done[/green]")
@@ -692,12 +651,12 @@ def main():
     log(state, f"Connected to PhyPhox at {CFG.ip}:{CFG.port}")
     log(state, f"Collecting {CFG.baseline_target} baseline windows (run motor healthy now).")
 
-    # ── Background poll thread ───────────────────────────────────────────────
+    # Background poll thread
     stop_event = threading.Event()
     poll_thread = threading.Thread(target=poll_loop, args=(state, stop_event), daemon=True)
     poll_thread.start()
 
-    # ── Rich live display ────────────────────────────────────────────────────
+    # Rich live display
     try:
         with Live(make_layout(state), console=console, refresh_per_second=4, screen=True) as live:
             while True:
